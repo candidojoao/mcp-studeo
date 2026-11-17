@@ -179,7 +179,7 @@ Base de download: `https://studeoapi.unicesumar.edu.br/central-anexo-api-control
 
 | Tipo | Método | URL | Auth | Observação | Conf. |
 |------|--------|-----|------|------------|-------|
-| Apostila (PDF) | GET | `{base}/apostila/{hash}.pdf` | **nenhuma** (abre em aba nova, sem header nem cookie) | `{hash}` = `nomeArquivoHash` de `material-estudo` | rede |
+| Apostila (PDF) | GET | `{base}/apostila/{hash}.pdf` | token (XHR) | `{hash}` = `nomeArquivoHash` de `material-estudo` (às vezes já vem com `.pdf` no fim; remover). Sem token devolve 500. Com token, igual a `arquivo-geral`: o corpo (~400 bytes) é a URL da CDN `https://conteudoava.unicesumar.edu.br/download/apostila/{hash}.pdf/<REDACTED>` | rede |
 | Arquivo geral (PDF/DOCX/RAR...) | GET | `{base}/arquivo-geral/{hash}.{ext}` | token (XHR) | **não devolve o arquivo**: o corpo (`application/octet-stream`, ~400 bytes) é o **texto da URL da CDN** abaixo. Extensão vem de `tipo` (`pdf`, `docx`, `rar`, `txt`, `json`...) | rede |
 | Arquivo geral via CDN | GET | `https://conteudoava.unicesumar.edu.br/download/arquivo-geral/{hash}.{ext}/<REDACTED>` | token fixo do app no path; **sem** `Authorization` | o token do path é estático (`alg: none`, igual para todos os usuários), não é da sessão. Devolve o arquivo (`application/pdf` etc.). O MCP só segue essa URL se ela vier da rota acima e tiver o mesmo `{hash}` | rede |
 | Arquivo enviado pelo aluno (MAPA) | GET | `{base}/questionario-resposta/{hash}` | token | `{hash}` de `resposta.anexo.nomeArquivoHash` | JS |

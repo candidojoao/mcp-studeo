@@ -241,7 +241,8 @@ async def _materiais(shortname: str) -> list[dict[str, Any]]:
                 "titulo": a.get("titulo") or a.get("descricao") or "apostila",
                 "descricao": a.get("descricao"),
                 "tipo": "pdf",
-                "_hash": a.get("nomeArquivoHash"),
+                # algumas apostilas trazem o hash já com ".pdf" no fim
+                "_hash": re.sub(r"\.pdf$", "", a.get("nomeArquivoHash") or "", flags=re.IGNORECASE),
             }
         )
     for a in arquivos:
@@ -304,9 +305,9 @@ async def baixar_material(shortname: str, id: str) -> dict[str, Any]:
             return {"caminho": str(destino), "bytes": destino.stat().st_size, "observacao": "já estava baixado"}
 
         if item["origem"] == "apostila":
-            # apostila: download público, sem Authorization (igual ao front)
+            # apostila: como arquivo-geral, a API autenticada devolve a URL da CDN
             caminho, tamanho, ctype = await cliente.baixar(
-                f"{DOWNLOAD_BASE}/apostila/{hsh}.pdf", destino, autenticar=False
+                f"{DOWNLOAD_BASE}/apostila/{hsh}.pdf", destino, autenticar=True, hash_esperado=hsh
             )
         else:
             # arquivo geral: a API devolve a URL da CDN; o cliente segue essa URL

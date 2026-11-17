@@ -119,7 +119,7 @@ _DENY_RE = re.compile(
 # O último segmento é um token fixo do app (alg: none, igual para todos), não o da sessão.
 CDN_HOST = "conteudoava.unicesumar.edu.br"
 _CDN_RE = re.compile(
-    rf"https://{re.escape(CDN_HOST)}/download/arquivo-geral/(?P<hash>{HASH})\.[A-Za-z0-9]{{1,5}}/[A-Za-z0-9_\-.]+\Z"
+    rf"https://{re.escape(CDN_HOST)}/download/(?:arquivo-geral|apostila)/(?P<hash>{HASH})\.[A-Za-z0-9]{{1,5}}/[A-Za-z0-9_\-.]+\Z"
 )
 
 
