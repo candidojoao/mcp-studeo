@@ -1,0 +1,9 @@
+# Segredos e capturas
+.env
+*.har
+capturas/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
