@@ -38,7 +38,7 @@ Valores sensíveis (tokens, cookies, RA, nomes, e-mails, IDs pessoais, hashes de
   - Para `apiava`: `Studeo <token>`.
 - **Nenhum header `x-...` customizado.**
 - **Cookies:** não há cookie de sessão; os do domínio são só de analytics/consentimento.
-- **`Origin`/`Referer`:** o navegador manda `https://studeo.unicesumar.edu.br`. Um GET só com `Authorization` e `Accept` voltou 200, mas o teste rodou dentro do navegador. **Falta validar fora dele.**
+- **`Origin`/`Referer`:** o navegador manda `https://studeo.unicesumar.edu.br`, mas **não são exigidos**: validado em 2026-11-16 fora do navegador (httpx no WSL), GETs e o POST `questionario/status/` só com `Authorization` e `Accept` voltaram 200.
 
 ### Tokens (localStorage)
 
@@ -104,8 +104,8 @@ Caminhos relativos a `https://studeoapi.unicesumar.edu.br`. Auth `token` = heade
 
 | Tela | Método | Rota | Params | Auth | Campos úteis | Conf. |
 |------|--------|------|--------|------|--------------|-------|
-| Disciplinas | GET | `/ambiente-api-controller/api/aluno/disciplina` | – | token | `[{idDisciplina, nmDisciplina, cdShortname, cdDisciplina, cdTurma, ano, semestre, tpMatricula, flAtivo, flCurricular, flDigital}]` | rede |
-| Disciplinas / painel Atividades | GET | `/ambiente-api-controller/api/aluno/disciplina/matriculados` | – | token | mesma estrutura, só as matriculadas | rede |
+| Disciplinas | GET | `/ambiente-api-controller/api/aluno/disciplina` | – | token | `[{idDisciplina, nmDisciplina, cdShortname, cdDisciplina, cdTurma, ano, semestre, tpMatricula, flAtivo, flCurricular, flDigital}]`. Traz **todas** as disciplinas já cursadas: `tpMatricula` = `Matriculado` (semestre atual) ou `Histórico`; `flAtivo` vem `true` em todas, então não serve para filtrar | rede |
+| Disciplinas / painel Atividades | GET | `/ambiente-api-controller/api/aluno/disciplina/matriculados` | – | token | mesma estrutura, só as do semestre atual (`tpMatricula = Matriculado`) | rede |
 | Disciplinas | GET | `/lyceum-api-controller/api/disciplina/disciplinas_pendentes` | – | token | `[{disciplina, nome, serie_ideal}]` (dependências) | rede |
 | Disciplinas | GET | `/ambiente-api-controller/api/disciplina-provas-online/find-all` | – | token | provas online (vazio na captura) | rede |
 
@@ -159,7 +159,7 @@ Rota do front da atividade: `.../disciplina/{shortname}/questionario/{idQuestion
 |------|--------|------|----------------|------|--------------|-------|
 | Disciplina | GET | `/objeto-ensino-api-controller/api/questionario/disciplina/{shortname}` | – | token | `[{idQuestionario, descricao, legenda, tipo, dataInicial, dataFinal, diffDataFinal, tempoMax, notaQuestionario, feedback, dataGabarito}]` | rede |
 | Disciplina | GET | `/objeto-ensino-api-controller/api/questionario/disciplina/{shortname}/MAPA` | – | token | mesma estrutura, só MAPA | rede |
-| Disciplina | POST (consulta) | `/objeto-ensino-api-controller/api/questionario/status/` | corpo `[{"idQuestionario": <número>}, ...]` | token | `[{idQuestionario, status}]` | rede |
+| Disciplina | POST (consulta) | `/objeto-ensino-api-controller/api/questionario/status/` | corpo `[{"idQuestionario": <número>}, ...]` | token | `[{idQuestionario, status}]`; valor visto: `ENCERRADO` | rede |
 | Painel Atividades (topo) | POST (consulta) | `/objeto-ensino-api-controller/api/questionario/afazer/` | corpo `{"cdShortname": [<texto>, ...]}` (shortnames de `matriculados`) | token | `[{shortname, somaAtividades, proximaAtividade}]` | rede (corpo: JS) |
 | Atividade | GET | `/objeto-ensino-api-controller/api/questionario/{idQuestionario}` | – | token | `{descricao, situacao{codigo, descricao}, dataInicial, dataFinal, finalizado, dataFinalizado, notaAluno, valorQuestionario, gabarito, dataGabarito, liberaNota, mostrarNota, isMultiTentativas, qtdMultiTentativas, tempoMax, questionarioFinalizado{protocolo}, feedback}` | rede |
 | Atividade | GET | `/objeto-ensino-api-controller/api/questao/shortname/{shortname}/questionario/{idQuestionario}` | – | token | **enunciado**: `[{idQuestao, tipo, ordem, descricaoTexto, descricaoHtml, anulada, alternativaList[{idAlternativa, descricao}], resposta{idAlternativa, resposta, anexo{nome, tipo, tamanho, nomeArquivoHash}}, gabarito{idAlternativa, resposta}}]` | rede |
@@ -180,14 +180,16 @@ Base de download: `https://studeoapi.unicesumar.edu.br/central-anexo-api-control
 | Tipo | Método | URL | Auth | Observação | Conf. |
 |------|--------|-----|------|------------|-------|
 | Apostila (PDF) | GET | `{base}/apostila/{hash}.pdf` | **nenhuma** (abre em aba nova, sem header nem cookie) | `{hash}` = `nomeArquivoHash` de `material-estudo` | rede |
-| Arquivo geral (PDF/DOCX) | GET | `{base}/arquivo-geral/{hash}.{ext}` | token (XHR) | `application/octet-stream`; extensão vem de `tipo`/`titulo` | rede |
-| Arquivo geral via CDN | GET | `https://conteudoava.unicesumar.edu.br/download/arquivo-geral/{hash}.{ext}/<REDACTED>` | token fixo do app no path | o token do path é estático (`alg: none`, igual para todos os usuários), não é da sessão | rede |
+| Arquivo geral (PDF/DOCX/RAR...) | GET | `{base}/arquivo-geral/{hash}.{ext}` | token (XHR) | **não devolve o arquivo**: o corpo (`application/octet-stream`, ~400 bytes) é o **texto da URL da CDN** abaixo. Extensão vem de `tipo` (`pdf`, `docx`, `rar`, `txt`, `json`...) | rede |
+| Arquivo geral via CDN | GET | `https://conteudoava.unicesumar.edu.br/download/arquivo-geral/{hash}.{ext}/<REDACTED>` | token fixo do app no path; **sem** `Authorization` | o token do path é estático (`alg: none`, igual para todos os usuários), não é da sessão. Devolve o arquivo (`application/pdf` etc.). O MCP só segue essa URL se ela vier da rota acima e tiver o mesmo `{hash}` | rede |
 | Arquivo enviado pelo aluno (MAPA) | GET | `{base}/questionario-resposta/{hash}` | token | `{hash}` de `resposta.anexo.nomeArquivoHash` | JS |
 | Correção do professor (MAPA) | GET | `{base}/questionario-correcao/{hash}` | token | quando existir | JS |
 | Imagem de banner | GET | `/central-anexo-api-controller/api-conteudo/display/arquivo-banner-web/{hash}.png?redirect=false` | token | irrelevante para o MCP | rede |
 | Vídeo ("Assistir") | – | **não mapeado** | – | link gerado por JS | – |
 
 ### Fóruns (somente leitura)
+
+> **Paginação:** `page` começa em **1** (`page=0` devolve 500). `offset` é o tamanho da página (ex.: 10). A resposta traz `{lastPage, lastIndex, startIndex, currentPage, nextPage, previousPage, totalRegisters, pageOffset, listData}`.
 
 | Tela | Método | Rota | Params | Auth | Campos úteis | Conf. |
 |------|--------|------|--------|------|--------------|-------|
@@ -342,11 +344,31 @@ Apenas referência. **Nenhuma foi executada manualmente.** As de telemetria são
 8. `materiais(shortname)`, `plano_ensino(shortname)` e `baixar_arquivo(hash, tipo)`.
 9. `forum(shortname)`, `avisos(shortname)` e `topico(idTopico)`.
 
+### Implementação v1 (`server.py` + `studeo_client.py`)
+
+Usa só rotas `rede`. Não usa `auth/token/renew` (só visto no JS): em 401 a tool devolve "token expirado, cole um novo no .env", e o token é relido do `.env` a cada requisição.
+
+| Tool | Rotas |
+|------|-------|
+| `listar_disciplinas(incluir_historico)` | `aluno/disciplina/matriculados` (ou `aluno/disciplina`) |
+| `conteudo_disciplina(shortname)` | `disciplina/shortname`, `acompanhamento-geral`, `arquivo/aula-conceitual`, `plano-estudo/list-next/{sn}/10/0` |
+| `listar_materiais(shortname)` | `material-estudo`, `arquivo/disciplina` |
+| `baixar_material(shortname, id)` | `download/apostila/{hash}.pdf` (sem auth) ou `download/arquivo-geral/{hash}.{ext}` → CDN; salva em `~/studeo/materiais/<disciplina>/` |
+| `atividades_e_prazos(shortname?, incluir_encerradas)` | `questionario/disciplina/{sn}` + `questionario/status/` em lote (sem enunciados) |
+| `notas(codigo_disciplina_sinergica?)` | `boletim_detalhe_boletim_presencial/{cdCurso}` (+ `..._sinergica/{cd}`) |
+| `frequencia(disciplina?)` | `frequencia/presencial/informacoes-curso/{cdCurso}` (+ `lista-frequencia/...`) |
+| `historico()` | `historico_academico` |
+| `avisos(shortname, pagina)` | `aluno/topico/disciplina/{sn}?categorias=MURAL_AVISO` |
+| `ler_forum(shortname, id_topico?, pagina)` | `aluno/topico/disciplina/{sn}?categorias=FORUM`, `aluno/topico/{id}`, `resposta/topico/{id}/participacao`, `resposta/topico/{id}/shortname/{sn}` |
+
+`{cdCurso}` vem de `disciplina/shortname/{primeira matriculada}`. Ritmo: 1 requisição por vez, ≥ 1 s entre elas, 1 retry com backoff em 429/5xx. Cache em memória por categoria (disciplinas/materiais 6 h, atividades 10 min, status 5 min, boletim 1 h, frequência 30 min, histórico 24 h, fórum/avisos 15 min).
+
 ## Pendências
 
 - Resposta real de `POST questionario/afazer/`: a primeira passada viu a rota na rede, mas o corpo e os campos extras só no JS.
 - Testar `auth/token/renew` fora do navegador (rota e corpo vistos só no JS).
-- Se a API exige `Origin`/`Referer` fora do navegador.
+- Download de apostila (`material-estudo` veio vazio nas disciplinas testadas; a rota não foi exercitada pelo MCP).
+- Formato real dos tópicos/respostas de fórum e avisos (listas vazias nas disciplinas testadas; o MCP filtra por allowlist de campos).
 - Valores literais de `tipo` e `situacao.codigo` do questionário.
 - Campos de `boletim_detalhe_boletim` (sempre voltou vazio).
 - Frequência EAD (`frequencia/ead`, `apiava`): só vista no JS; a conta é presencial.
